@@ -2,7 +2,7 @@
 <html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kıyı</title>
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b6f86"><script>window.KIYI_KURULU=true;if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js")</script>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b6f86"><script>window.KIYI_KURULU=true;if("serviceWorker"in navigator&&!navigator.userAgent.includes("KiyiApk"))navigator.serviceWorker.register("sw.js")</script>
 <meta name="claude:search" content="Kıyı, Türkçe bir kişisel planlayıcı: alışkanlıklar, öncelik sırasına dizilen görevler, takvim, bütçe, günlük, kitaplık, hedefler ve notlar tek uygulamada. Alışkanlık ve görevler tamamlandıkça deniz kıyısındaki kasabanın pencereleri yanar. Life planner, habit tracker, to-do list, budget and journal for a phone.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700&family=Nunito+Sans:wght@400;600;700&display=swap">
 <style>
@@ -14,7 +14,7 @@
 [data-c=zeytin]{--acc:light-dark(#55701a,#b9d86c);--on:light-dark(#fff,#1f2a05)}
 [data-c=incir]{--acc:light-dark(#6040a8,#b9a2f5);--on:light-dark(#fff,#1f1040)}
 [data-c=gece]{--acc:light-dark(#0d313b,#eaf5f4);--on:light-dark(#fff,#0b2129)}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 h1,h2,h3,.num{font-family:Gabarito,system-ui,sans-serif;line-height:1.1;margin:0;font-weight:700}h2{font-size:22px}h3{font-size:18px}p{margin:0}
 button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit}
@@ -100,8 +100,8 @@ const keep=()=>{if(QK)try{dirty.size?localStorage.setItem(QK,JSON.stringify([...
 const again=()=>{clearTimeout(rt);for(const id of[...dirty.keys()])flush(id)};
 const setOff=v=>{if(off!==v){off=v;render()}};
 addEventListener('online',again);addEventListener('offline',()=>setOff(true));
-const DEF={id:'cfg',t:'cfg',name:'',w:{is:7,ev:5,ruh:6,sos:5},oth:1.4,budget:0,water:8,color:'kiremit'};
-const cfg=()=>{const c=items.get('cfg')||{};return{...DEF,...c,w:{...DEF.w,...c.w}}};
+const DEF={id:'cfg',t:'cfg',name:'',w:{is:7,ev:5,ruh:6,sos:5},oth:1.4,budget:0,water:8,color:'deniz'};
+const cfg=()=>{const c=items.get('cfg')||{};return{...DEF,...c,w:{...DEF.w,...c.w},color:!c.color||c.color==='kiremit'?'deniz':c.color}};
 const all=t=>[...items.values()].filter(o=>o.t===t), day=d=>items.get('d-'+d)||{id:'d-'+d,t:'day',d,h:{}};
 const merge=()=>{items=new Map(base);for(const[k,v]of dirty)v?items.set(k,v):items.delete(k)};
 function put(o,del){
@@ -316,7 +316,7 @@ jour:['Günlük',(o,d)=>`<p class="soft">${fmt(d,{weekday:'long',day:'numeric',m
 week:['Haftayı kapat',o=>{const f=add(today(),-6),D=all('day').filter(x=>x.d>=f&&x.d<=today()),late=openT().filter(t=>t.d&&t.d<today()),sl=D.filter(x=>x.sl);return`<p>Son 7 günde <b>${D.reduce((a,x)=>a+Object.values(x.h||{}).filter(Boolean).length,0)}</b> alışkanlık, <b>${all('task').filter(t=>t.done>=f).length}</b> görev, <b>${D.reduce((a,x)=>a+(x.pg||0),0)}</b> sayfa, <b>${tl(all('exp').filter(e=>e.d>=f&&e.d<=today()).reduce((a,e)=>a+e.a,0))}</b> harcama${sl.length?`, ortalama <b>${(sl.reduce((a,x)=>a+x.sl,0)/sl.length).toFixed(1).replace('.',',')}</b> saat uyku`:''}.</p>`+(late.length?`<button class="sec" data-a="late">Geciken ${late.length} görevi önümüzdeki pazartesiye al</button>`:'')+area('wa','Ne iyi gitti?',o.a)+area('wb','Ne bekleyebilir?',o.b)+area('wc','Sırada ne var?',o.c)},o=>need(val('wa')||val('wb')||val('wc'),'En az birini yaz')&&put({...o,d:o.d||today(),a:val('wa'),b:val('wb'),c:val('wc')})],
 budget:['Aylık bütçe',()=>inp('bu','Bu ay harcayabileceğin tutar (₺)',cfg().budget||'','inputmode="decimal"'),()=>put({...cfg(),budget:num('bu')})],
 weights:['Öncelik ayarları',()=>{const c=cfg();return'<p class="soft">Sıra şöyle hesaplanır: alan ağırlığı × önem, başkasını etkiliyorsa çarpan, artı tarihin yakınlığı.</p>'+AO.map(([k,n])=>rng('w-'+k,n,c.w[k],1,10)).join('')+rng('w-oth','Başkalarını etkileyen işler ne kadar öne geçsin?',c.oth,.5,2.5,.1)+'<p class="soft">Ortanın solu geri iter, sağı öne alır.</p>'},()=>put({...cfg(),w:Object.fromEntries(AO.map(([k])=>[k,+val('w-'+k)])),oth:+val('w-oth')})],
-set:['Ayarlar',()=>{const c=cfg();return inp('nm','Adın',c.name)+inp('wa','Günlük su hedefi (bardak)',c.water,'type="number" min="1" max="20"')+seg('co','Renk',[['kiremit','Kiremit'],['deniz','Deniz'],['erguvan','Erguvan'],['zeytin','Zeytin'],['incir','İncir'],['gece','Gece']],c.color)+`<div class="chips"><button class="sec" data-a="weights">Öncelik ayarları</button><button class="sec" data-a="copy">Yedeği kopyala</button><button class="sec" data-a="restore">Yedek yükle</button></div>`},()=>put({...cfg(),name:val('nm'),water:Math.min(20,Math.max(1,num('wa')||8)),color:rad('co')})],
+set:['Ayarlar',()=>{const c=cfg();return inp('nm','Adın',c.name)+inp('wa','Günlük su hedefi (bardak)',c.water,'type="number" min="1" max="20"')+seg('co','Renk',[['deniz','Deniz'],['tugla','Kiremit'],['erguvan','Erguvan'],['zeytin','Zeytin'],['incir','İncir'],['gece','Gece']],c.color)+`<div class="chips"><button class="sec" data-a="weights">Öncelik ayarları</button><button class="sec" data-a="copy">Yedeği kopyala</button><button class="sec" data-a="restore">Yedek yükle</button></div>`},()=>put({...cfg(),name:val('nm'),water:Math.min(20,Math.max(1,num('wa')||8)),color:rad('co')})],
 restore:['Yedek yükle',()=>'<p class="soft">Kopyaladığın yedeği buraya yapıştır. Aynı kayıt varsa yedekteki geçerli olur, diğerleri kalır.</p>'+area('yd','Yedek','','style="min-height:180px"'),()=>{let L;try{L=JSON.parse(val('yd'))}catch{}
   if(!Array.isArray(L)||!L.length||L.some(o=>!/^[\w-]{1,60}$/.test(o?.id)||!['cfg','day','task','habit','exp','book','goal','note','week'].includes(o.t))){toast('Bu metin bir Kıyı yedeği değil');return false}
   for(const o of L)if(!put(o))return false;toast(L.length+' kayıt yüklendi');return true}],
@@ -344,11 +344,13 @@ const A={
   water:n=>{const D=day(today());put({...D,w:D.w===+n?n-1:+n})},mood:n=>put({...day(today()),mood:+n}),
   sleep:n=>{const D=day(today());put({...D,sl:D.sl==null?7:Math.min(16,Math.max(0,D.sl+ +n))})},
   late:()=>{const T=today(),m=add(T,(8-dt(T).getDay())%7||7);openT().filter(t=>t.d&&t.d<T).forEach(t=>put({...t,d:m}));document.querySelector('[data-a=late]')?.remove();toast('Pazartesiye alındı')},
-  copy:async()=>{try{await navigator.clipboard.writeText(JSON.stringify([...items.values()]));toast('Yedek panoya kopyalandı')}catch{toast('Kopyalanamadı')}}
+  copy:async()=>{const t=JSON.stringify([...items.values()]);try{window.KiyiApk?KiyiApk.kopyala(t):await navigator.clipboard.writeText(t);toast('Yedek panoya kopyalandı')}catch{toast('Kopyalanamadı')}}
 };
 document.addEventListener('click',e=>{if(e.target===$('#dlg'))return;const b=e.target.closest('[data-a]');if(!b)return;const{a,id}=b.dataset;A[a]?A[a](id):open(a,id)});
 $('#dlg').addEventListener('input',e=>{if(e.target.id==='q')$('#qs').textContent=parseAll(e.target.value).map(says).join('\n')||says(null)});
 $('#dlg').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input:not([type=radio]):not([type=checkbox])')){e.preventDefault();save()}});
+/* APK'daki geri tuşu */
+window.kiyiGeri=()=>{if($('#dlg').open){close();return true}if(tab!=='bugun'){tab='bugun';go();return true}return false};
 let last=today();document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(last!==today()){last=sel=today();mon=em=last.slice(0,7)}render()}});
 
 /* ---------- yeni sürümde açık formu geri getir ---------- */
