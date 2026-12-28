@@ -329,7 +329,7 @@ function open(k,id='',seed={}){
   $('#sb').innerHTML=`<div class="hd" style="margin:0"><h2>${f[0]}</h2><button class="ic" data-a="close" aria-label="Kapat">${ic('x')}</button></div>${f[1](o,id)}${f[2]?`<div class="row"><button class="btn g" data-a="save">Kaydet</button>${own&&k!=='jour'?'<button class="sec" data-a="del">Sil</button>':''}</div>`:''}`;
   if(!$('#dlg').open)$('#dlg').showModal();$('#dlg').scrollTop=0;if(k==='quick')$('#q').focus();
   if(k==='breath'){const s=Date.now();btm=setInterval(()=>{const x=(Date.now()-s)/1000%14;$('#br')&&($('#br').textContent=x<4?'Al':x<8?'Tut':'Ver')},200)}}
-const close=()=>$('#dlg').close();$('#dlg').addEventListener('close',()=>{sheet=null;clearInterval(btm);$('#sb').innerHTML=''});
+const close=()=>$('#dlg').close();$('#dlg').addEventListener('close',()=>{if($('#dlg').open)return;sheet=null;clearInterval(btm);$('#sb').innerHTML=''});
 function toast(m,l,fn){const e=$('#toast');(sheet&&$('#dlg').open?$('#dlg'):document.body).append(e);e.innerHTML=`<span>${esc(m)}</span>`;if(l){const b=document.createElement('button');b.textContent=l;b.onclick=()=>{e.hidden=true;fn()};e.append(b)}e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,4500)}
 const save=()=>{const s=sheet;if(s&&F[s.k][2](s.o,s.id)&&sheet===s)close()};
 const shift=(m,n)=>{const d=dt(m+'-01');d.setMonth(d.getMonth()+n);return iso(d).slice(0,7)};
