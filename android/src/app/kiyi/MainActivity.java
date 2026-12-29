@@ -3,10 +3,12 @@ package app.kiyi;
 import android.app.Activity;
 import android.content.*;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.*;
 import android.provider.MediaStore;
+import android.view.WindowManager;
 import android.webkit.*;
 import java.io.*;
 import java.net.HttpURLConnection;
@@ -16,13 +18,35 @@ import java.nio.charset.StandardCharsets;
 /** Kıyı'yı APK içindeki dosyalardan açar; internet varsa yeni sayfayı indirir, sonraki açılışta kullanır. */
 public class MainActivity extends Activity {
   static final String HOST = "osgiritli.github.io", BASE = "https://" + HOST + "/kiyi/";
-  static final int SURUM = 2;
+  static final int SURUM = 3;
   WebView w;
   ValueCallback<Uri[]> secim;
+  Runnable sonra;
 
   public class Kopru {
     @JavascriptInterface public void kopyala(String s) {
       runOnUiThread(() -> ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Kıyı yedeği", s)));
+    }
+    /** Bitiş anına uyarı kurar; bildirim izni yoksa bir kez sorar. */
+    @JavascriptInterface public void alarm(String bitis, String is, String b, String m) {
+      long t = Long.parseLong(bitis);
+      runOnUiThread(() -> {
+        Uyari.kur(getApplicationContext(), t, is, b, m);
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+          sonra = () -> { if (System.currentTimeMillis() < t) Uyari.kur(getApplicationContext(), t, is, b, m); };
+          requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 8);
+        }
+      });
+    }
+    @JavascriptInterface public void alarmIptal() { runOnUiThread(() -> { sonra = null; Uyari.iptal(getApplicationContext()); }); }
+    /** Yolculukta ekranı açık ve loş tutar. */
+    @JavascriptInterface public void ekran(boolean tut) {
+      runOnUiThread(() -> {
+        WindowManager.LayoutParams p = getWindow().getAttributes();
+        p.screenBrightness = tut ? 0.12f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        getWindow().setAttributes(p);
+        if (tut) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+      });
     }
     /** Dosyayı İndirilenler/Kiyi içine yazar; aynı adlı eski dosyamızın üstüne geçer. */
     @JavascriptInterface public boolean kaydet(String ad, String tur, String metin) {
@@ -44,6 +68,13 @@ public class MainActivity extends Activity {
       } catch (Exception e) { return false; }
     }
   }
+
+  @Override public void onRequestPermissionsResult(int k, String[] p, int[] s) {
+    if (k == 8 && s.length > 0 && s[0] == PackageManager.PERMISSION_GRANTED && sonra != null) sonra.run();
+    sonra = null;
+  }
+  @Override protected void onResume() { super.onResume(); Uyari.acik = true; }
+  @Override protected void onPause() { Uyari.acik = false; super.onPause(); }
 
   @Override protected void onActivityResult(int k, int s, Intent d) {
     if (k == 7 && secim != null) { secim.onReceiveValue(s == RESULT_OK && d != null && d.getData() != null ? new Uri[]{d.getData()} : null); secim = null; }

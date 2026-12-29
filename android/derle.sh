@@ -7,7 +7,7 @@ PL=$(ls -d "$ANDROID_HOME"/platforms/android-[0-9]* | sort -V | tail -1)/android
 rm -rf out; mkdir -p out/assets out/cls
 cp ../index.html ../manifest.webmanifest ../icon-192.png ../icon-512.png out/assets/
 "$BT/aapt2" compile --dir res -o out/res.zip
-link() { "$BT/aapt2" link "$@" -I "$PL" --manifest AndroidManifest.xml -A out/assets --min-sdk-version 26 --target-sdk-version 34 --version-code 2 --version-name 2.0 out/res.zip; }
+link() { "$BT/aapt2" link "$@" -I "$PL" --manifest AndroidManifest.xml -A out/assets --min-sdk-version 26 --target-sdk-version 34 --version-code 3 --version-name 3.0 out/res.zip; }
 link -o out/a.apk; link --debug-mode -o out/b.apk
 javac -encoding UTF-8 --release 11 -cp "$PL" -d out/cls $(find src -name '*.java')
 "$BT/d8" --lib "$PL" --min-api 26 --output out $(find out/cls -name '*.class')
