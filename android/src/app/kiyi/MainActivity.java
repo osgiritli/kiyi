@@ -2,8 +2,11 @@ package app.kiyi;
 
 import android.app.Activity;
 import android.content.*;
+import android.content.pm.ApplicationInfo;
+import android.database.Cursor;
 import android.net.Uri;
-import android.os.Bundle;
+import android.os.*;
+import android.provider.MediaStore;
 import android.webkit.*;
 import java.io.*;
 import java.net.HttpURLConnection;
@@ -13,13 +16,37 @@ import java.nio.charset.StandardCharsets;
 /** Kıyı'yı APK içindeki dosyalardan açar; internet varsa yeni sayfayı indirir, sonraki açılışta kullanır. */
 public class MainActivity extends Activity {
   static final String HOST = "osgiritli.github.io", BASE = "https://" + HOST + "/kiyi/";
-  static final int SURUM = 1;
+  static final int SURUM = 2;
   WebView w;
+  ValueCallback<Uri[]> secim;
 
   public class Kopru {
     @JavascriptInterface public void kopyala(String s) {
       runOnUiThread(() -> ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Kıyı yedeği", s)));
     }
+    /** Dosyayı İndirilenler/Kiyi içine yazar; aynı adlı eski dosyamızın üstüne geçer. */
+    @JavascriptInterface public boolean kaydet(String ad, String tur, String metin) {
+      if (Build.VERSION.SDK_INT < 29 || !ad.matches("[\\w.-]{1,80}")) return false;
+      ContentResolver r = getContentResolver();
+      Uri ana = MediaStore.Downloads.EXTERNAL_CONTENT_URI, u = null;
+      String yer = Environment.DIRECTORY_DOWNLOADS + "/Kiyi/";
+      try (Cursor c = r.query(ana, new String[]{"_id"}, "_display_name=? AND relative_path=?", new String[]{ad, yer}, null)) {
+        if (c != null && c.moveToFirst()) u = ContentUris.withAppendedId(ana, c.getLong(0));
+      }
+      try {
+        if (u == null) {
+          ContentValues v = new ContentValues();
+          v.put("_display_name", ad); v.put("mime_type", tur); v.put("relative_path", yer);
+          u = r.insert(ana, v);
+        }
+        try (OutputStream o = r.openOutputStream(u, "wt")) { o.write(metin.getBytes(StandardCharsets.UTF_8)); }
+        return true;
+      } catch (Exception e) { return false; }
+    }
+  }
+
+  @Override protected void onActivityResult(int k, int s, Intent d) {
+    if (k == 7 && secim != null) { secim.onReceiveValue(s == RESULT_OK && d != null && d.getData() != null ? new Uri[]{d.getData()} : null); secim = null; }
   }
 
   @Override protected void onCreate(Bundle b) {
@@ -56,6 +83,18 @@ public class MainActivity extends Activity {
         }
       }
       @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { recreate(); return true; }
+    });
+    if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true); // yalnızca deneme derlemesi
+    w.setWebChromeClient(new WebChromeClient() {
+      @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> c, FileChooserParams p) {
+        if (secim != null) secim.onReceiveValue(null);
+        secim = c;
+        String[] t = p.getAcceptTypes();
+        boolean foto = t.length > 0 && t[0].startsWith("image/");
+        try { startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(foto ? "image/*" : "*/*"), 7); }
+        catch (ActivityNotFoundException e) { secim = null; return false; }
+        return true;
+      }
     });
     setContentView(w);
     w.loadUrl(BASE);

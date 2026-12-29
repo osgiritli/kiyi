@@ -17,7 +17,8 @@ jobs:
         run: |
           cd android/out
           keytool -genkeypair -keystore d.jks -storepass deneme -keypass deneme -alias d -keyalg RSA -keysize 2048 -validity 2 -dname CN=deneme
-          java -jar apksigner.jar sign --ks d.jks --ks-pass pass:deneme --min-sdk-version 26 --out deneme.apk kiyi-imzasiz.apk
+          java -jar apksigner.jar sign --ks d.jks --ks-pass pass:deneme --min-sdk-version 26 --out deneme.apk deneme-imzasiz.apk
+          pip install websocket-client
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         continue-on-error: true
