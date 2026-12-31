@@ -18,7 +18,7 @@ import java.nio.charset.StandardCharsets;
 /** Kıyı'yı APK içindeki dosyalardan açar; internet varsa yeni sayfayı indirir, sonraki açılışta kullanır. */
 public class MainActivity extends Activity {
   static final String HOST = "osgiritli.github.io", BASE = "https://" + HOST + "/kiyi/";
-  static final int SURUM = 3;
+  static final int SURUM = 4;
   WebView w;
   ValueCallback<Uri[]> secim;
   Runnable sonra;
@@ -73,7 +73,7 @@ public class MainActivity extends Activity {
     if (k == 8 && s.length > 0 && s[0] == PackageManager.PERMISSION_GRANTED && sonra != null) sonra.run();
     sonra = null;
   }
-  @Override protected void onResume() { super.onResume(); Uyari.acik = true; }
+  @Override protected void onResume() { super.onResume(); Uyari.acik = true; bak(); }
   @Override protected void onPause() { Uyari.acik = false; super.onPause(); }
 
   @Override protected void onActivityResult(int k, int s, Intent d) {
@@ -129,12 +129,20 @@ public class MainActivity extends Activity {
     });
     setContentView(w);
     w.loadUrl(BASE);
-    new Thread(() -> guncelle(yeni)).start();
   }
 
-  void guncelle(File yeni) {
+  /** Her öne gelişte, en çok dakikada bir yeni sayfaya bakar; sayfa kendisi "Yenile" düğmesini gösterir. */
+  long sonBakis;
+  void bak() {
+    if (SystemClock.elapsedRealtime() - sonBakis < 60000 && sonBakis != 0) return;
+    sonBakis = SystemClock.elapsedRealtime();
+    new Thread(() -> guncelle(new File(getFilesDir(), "index.html"))).start();
+  }
+
+  synchronized void guncelle(File yeni) {
     try {
-      HttpURLConnection c = (HttpURLConnection) new URL(BASE + "index.html").openConnection();
+      HttpURLConnection c = (HttpURLConnection) new URL(BASE + "index.html?t=" + System.currentTimeMillis() / 60000).openConnection();
+      c.setUseCaches(false);
       c.setConnectTimeout(8000); c.setReadTimeout(15000); c.setInstanceFollowRedirects(false);
       if (c.getResponseCode() != 200) return;
       ByteArrayOutputStream o = new ByteArrayOutputStream();
