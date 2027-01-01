@@ -1,0 +1,48 @@
++ adb install -r kiyi.apk
+Performing Streamed Install
+Success
++ adb shell dumpsys package io.github.osgiritli.kiyi
++ grep -E 'versionName|versionCode'
+    versionCode=4 minSdk=26 targetSdk=34
+    versionName=3.1
++ adb uninstall io.github.osgiritli.kiyi
+Success
++ adb install -r android/out/deneme.apk
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 2100 ms
++ adb shell dumpsys package io.github.osgiritli.kiyi
++ grep -E 'versionName|versionCode'
+    versionCode=5 minSdk=26 targetSdk=34
+    versionName=3.2
++ adb shell am start -n io.github.osgiritli.kiyi/app.kiyi.MainActivity
+Starting: Intent { cmp=io.github.osgiritli.kiyi/app.kiyi.MainActivity }
++ sleep 1
++ S 1
++ adb exec-out screencap -p
++ sleep 12
++ S 2
++ adb exec-out screencap -p
++ J 'document.querySelector('\''h1'\'').innerText+'\'' '\''+document.querySelectorAll('\''.rit'\'').length'
++ python3 android/cdp.py 'document.querySelector('\''h1'\'').innerText+'\'' '\''+document.querySelectorAll('\''.rit'\'').length'
+İyi günler 1
++ adb shell input keyevent KEYCODE_HOME
++ sleep 2
++ adb shell input swipe 540 1900 540 500 300
++ sleep 3
++ S 3
++ adb exec-out screencap -p
++ adb shell input swipe 540 1800 540 700 300
++ sleep 2
++ S 4
++ adb exec-out screencap -p
++ adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:io.github.osgiritli.kiyi
+Starting: Intent { act=android.settings.APPLICATION_DETAILS_SETTINGS dat=package: }
++ sleep 3
++ S 5
++ adb exec-out screencap -p
++ grep -E 'AndroidRuntime: (FATAL|java)'
++ adb logcat -d
++ tail
