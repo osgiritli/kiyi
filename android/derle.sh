@@ -7,7 +7,7 @@ PL=$(ls -d "$ANDROID_HOME"/platforms/android-[0-9]* | sort -V | tail -1)/android
 rm -rf out; mkdir -p out/assets out/cls
 cp ../index.html ../manifest.webmanifest ../icon-192.png ../icon-512.png out/assets/
 "$BT/aapt2" compile --dir res -o out/res.zip
-link() { "$BT/aapt2" link "$@" -I "$PL" --manifest AndroidManifest.xml -A "$V" --min-sdk-version 26 --target-sdk-version 34 --version-code 4 --version-name 3.1 out/res.zip; }
+link() { "$BT/aapt2" link "$@" -I "$PL" --manifest AndroidManifest.xml -A "$V" --min-sdk-version 26 --target-sdk-version 34 --version-code 5 --version-name 3.2 out/res.zip; }
 V=out/assets; link -o out/a.apk
 # Deneme derlemesi eski sürüm numarası taşır, güncelleme yolu sınansın
 cp -r out/assets out/eski; sed -i "s/const SURUM='[0-9.]*'/const SURUM='2026.01.01.1'/" out/eski/index.html

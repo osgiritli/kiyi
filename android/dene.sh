@@ -1,19 +1,16 @@
 #!/bin/bash
-# 1) Yayındaki eski APK zorla durdurunca güncelleniyor mu  2) Yeni APK kapatmadan güncelleniyor mu
+# Simge ve açılış denemesi
 set -x
 O=android/out; P=io.github.osgiritli.kiyi; S(){ adb exec-out screencap -p > $O/$1.png; }
 J(){ python3 android/cdp.py "$1"; }
-ac(){ adb shell am start -W -n $P/app.kiyi.MainActivity >/dev/null; }
 {
-adb install -r kiyi.apk; ac; sleep 25; adb shell am force-stop $P; sleep 2; ac; sleep 12; S 1
-adb uninstall $P; adb install -r $O/deneme.apk; ac; sleep 6
-echo "ilk surum:"; J "document.querySelector('#hello [data-a=set]').click();[...document.querySelectorAll('#sb .soft')].pop().innerText"; J "document.querySelector('[data-a=close]').click()"
-sleep 24; echo "serit:"; J "document.querySelector('.yns')?.innerText"; S 2
-J "document.querySelector('[data-a=sug]').click()"; sleep 8; J "document.querySelector('[data-a=tazele]').click()"; sleep 6
-echo "yenileyince:"; J "document.querySelector('#hello [data-a=set]').click();[...document.querySelectorAll('#sb .soft')].pop().innerText+' aliskanlik '+document.querySelectorAll('.hab').length"; S 3
-J "document.querySelector('[data-a=close]').click()"; sleep 1; S 4
-adb shell input keyevent KEYCODE_HOME; sleep 62; ac; sleep 10; echo "one gelince:"; J "document.querySelectorAll('.yns').length+' '+document.querySelectorAll('.hab').length"
-adb shell am force-stop $P; sleep 1; adb shell cmd connectivity airplane-mode enable; sleep 2; ac; sleep 10; echo "ucak modu:"; J "document.querySelectorAll('.hab').length"; S 5
+adb install -r kiyi.apk; adb shell dumpsys package $P | grep -E "versionName|versionCode"; adb uninstall $P
+adb install -r $O/deneme.apk; adb shell dumpsys package $P | grep -E "versionName|versionCode"
+adb shell am start -n $P/app.kiyi.MainActivity; sleep 1; S 1; sleep 12; S 2
+J "document.querySelector('h1').innerText+' '+document.querySelectorAll('.rit').length"
+adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell input swipe 540 1900 540 500 300; sleep 3; S 3
+adb shell input swipe 540 1800 540 700 300; sleep 2; S 4
+adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$P; sleep 3; S 5
 adb logcat -d | grep -E "AndroidRuntime: (FATAL|java)" | tail
 } > $O/gunluk.txt 2>&1
 exit 0

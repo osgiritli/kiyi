@@ -1,1 +1,1 @@
-<resources><color name="gok">#8fd3ea</color><style name="Kiyi" parent="android:Theme.Material.Light.NoActionBar"><item name="android:statusBarColor">#0b6f86</item><item name="android:windowActionBar">false</item><item name="android:windowNoTitle">true</item></style></resources>
+<resources><color name="gok">#3a2214</color><style name="Kiyi" parent="android:Theme.Material.Light.NoActionBar"><item name="android:statusBarColor">#0b6f86</item><item name="android:windowActionBar">false</item><item name="android:windowNoTitle">true</item></style></resources>

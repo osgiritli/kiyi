@@ -18,7 +18,7 @@ import java.nio.charset.StandardCharsets;
 /** Kıyı'yı APK içindeki dosyalardan açar; internet varsa yeni sayfayı indirir, sonraki açılışta kullanır. */
 public class MainActivity extends Activity {
   static final String HOST = "osgiritli.github.io", BASE = "https://" + HOST + "/kiyi/";
-  static final int SURUM = 4;
+  static final int SURUM = 5;
   WebView w;
   ValueCallback<Uri[]> secim;
   Runnable sonra;
